@@ -33,13 +33,13 @@ A modern client for Plex, Jellyfin, and Emby on desktop, mobile, and TV. Built w
 <details>
 <summary>Install with a package manager</summary>
 
+> **Note:** Homebrew and WinGet install the upstream [edde746/plezy](https://github.com/edde746/plezy) build, not this fork. For this fork's build, use the downloads above.
+
 ### macOS — Homebrew
 
 ```bash
 brew install --cask plezy
 ```
-
-Installed from the old `edde746/plezy` tap? After `brew update` moves Plezy to the official cask, run `brew untap edde746/plezy`.
 
 ### Windows — WinGet
 
