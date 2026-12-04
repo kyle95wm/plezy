@@ -41,4 +41,10 @@ When a sync conflicts, keep upstream's change and reapply these on top:
   issue references in code comments, and the release-notes link.
 - **Homebrew and WinGet** install upstream's build. The fork has no cask, and the
   README says so.
+- **Android-only pull request checks:** the fork ships only the Android TV
+  app, so `.github/workflows/ci.yml` runs the Linux, Apple and Windows native
+  reliability jobs on upstream alone (`if: github.repository == 'edde746/plezy'`),
+  and the `main` ruleset doesn't require them. Keep those gates when upstream
+  changes the jobs. To build a release, run `build.yml` with only Android
+  ticked; it publishes a GitHub release only when every platform is built.
 - **Fork-only files:** this file and `scripts/sync-upstream.sh`.
