@@ -254,6 +254,9 @@ jobs:
 
   linux-native-test:
     name: Linux native reliability (${{ matrix.sanitizer }})
+    # Fork-only: kyle95wm/plezy ships only the Android TV app, so the other
+    # platforms' native tests run on upstream alone (see FORK.md).
+    if: github.repository == 'edde746/plezy'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -324,6 +327,9 @@ jobs:
 
   apple-native-test:
     name: Apple native reliability (${{ matrix.platform }})
+    # Fork-only: kyle95wm/plezy ships only the Android TV app, so the other
+    # platforms' native tests run on upstream alone (see FORK.md).
+    if: github.repository == 'edde746/plezy'
     runs-on: macos-26
     permissions:
       contents: read
@@ -455,6 +461,9 @@ jobs:
 
   windows-native-test:
     name: Windows native reliability (${{ matrix.arch }})
+    # Fork-only: kyle95wm/plezy ships only the Android TV app, so the other
+    # platforms' native tests run on upstream alone (see FORK.md).
+    if: github.repository == 'edde746/plezy'
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
