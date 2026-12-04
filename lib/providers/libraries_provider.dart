@@ -23,8 +23,12 @@ enum LibrariesLoadState { initial, loading, loaded, error }
 /// Both SideNavigationRail and LibrariesScreen consume this provider
 /// instead of independently fetching library data.
 class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixin {
-  LibrariesProvider({this._storageService, this._multiServer, bool Function()? isProfileBinding})
-    : _isProfileBinding = isProfileBinding ?? _neverBinding {
+  LibrariesProvider({
+    this._storageService,
+    this._multiServer,
+    bool Function()? isProfileBinding,
+    this.includesPlaylistsEntries = false,
+  }) : _isProfileBinding = isProfileBinding ?? _neverBinding {
     _loadCoordinator = CoalescedLoadCoordinator<String>(onFull: _loadLibrariesInternal, onDelta: _loadDelta);
     // Reload libraries when a new server comes online. Servers bind in waves
     // on sign-in / profile switch and slow ones reconnect after the initial
@@ -38,6 +42,14 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   }
 
   static bool _neverBinding() => false;
+
+  /// Whether each server gets the app-made Playlists entry
+  /// ([MediaLibrary.playlists]) at the top of its libraries, and with it a
+  /// Playlists row on home. The app turns it on; tests that pin the server's
+  /// own library list leave it off.
+  final bool includesPlaylistsEntries;
+
+  String? get _playlistsTitle => includesPlaylistsEntries ? t.playlists.title : null;
 
   final MultiServerProvider? _multiServer;
 
@@ -146,7 +158,8 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     final counts = <String, int>{};
     for (final library in _libraries) {
       final serverId = library.serverId;
-      if (serverId != null) counts[serverId] = (counts[serverId] ?? 0) + 1;
+      // The app-made Playlists entry is not one of the server's libraries.
+      if (serverId != null && !library.isPlaylists) counts[serverId] = (counts[serverId] ?? 0) + 1;
     }
     _libraryCountByServer = counts;
     _lookupSource = _libraries;
@@ -237,7 +250,10 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     if (ids.isEmpty) return;
 
     try {
-      final result = await _aggregationService!.getMediaLibrariesFromAllServers(serverIds: ids);
+      final result = await _aggregationService!.getMediaLibrariesFromAllServers(
+        serverIds: ids,
+        playlistsTitle: _playlistsTitle,
+      );
       if (isDisposed) return;
       // A pass in which zero servers succeeded is never authoritative: keep
       // the current list and leave every id un-loaded so the next status
@@ -300,7 +316,7 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       // Fetch libraries from every connected backend (Plex + Jellyfin).
       // The aggregation service converts Plex-typed responses to MediaLibrary
       // internally; Jellyfin clients return MediaLibrary natively.
-      final result = await _aggregationService!.getMediaLibrariesFromAllServers();
+      final result = await _aggregationService!.getMediaLibrariesFromAllServers(playlistsTitle: _playlistsTitle);
       if (isDisposed) return;
 
       // A pass in which zero servers succeeded is never authoritative — it
@@ -440,24 +456,48 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     super.dispose();
   }
 
-  /// Apply saved library order to a list of libraries.
-  List<MediaLibrary> _applyLibraryOrder(List<MediaLibrary> libraries, List<String>? savedOrder) {
-    if (savedOrder == null || savedOrder.isEmpty) {
-      return libraries;
-    }
+  List<MediaLibrary> _applyLibraryOrder(List<MediaLibrary> libraries, List<String>? savedOrder) =>
+      applyLibraryOrder(libraries, savedOrder);
+}
 
-    final libraryMap = {for (final lib in libraries) lib.globalKey: lib};
-
-    final orderedLibraries = <MediaLibrary>[];
-    for (final key in savedOrder) {
-      final lib = libraryMap.remove(key);
-      if (lib != null) {
-        orderedLibraries.add(lib);
-      }
-    }
-
-    orderedLibraries.addAll(libraryMap.values);
-
-    return orderedLibraries;
+/// [libraries] in the [savedOrder] of their global keys. Libraries the saved
+/// order does not name follow at the end, in their current order — except a
+/// server's Playlists entry ([MediaLibrary.isPlaylists]), which goes in front
+/// of that server's first library, so it starts at the top of its server
+/// until the user moves it.
+@visibleForTesting
+List<MediaLibrary> applyLibraryOrder(List<MediaLibrary> libraries, List<String>? savedOrder) {
+  if (savedOrder == null || savedOrder.isEmpty) {
+    return libraries;
   }
+
+  final libraryMap = {for (final lib in libraries) lib.globalKey: lib};
+
+  final orderedLibraries = <MediaLibrary>[];
+  for (final key in savedOrder) {
+    final lib = libraryMap.remove(key);
+    if (lib != null) {
+      orderedLibraries.add(lib);
+    }
+  }
+
+  final unplacedPlaylists = <MediaLibrary>[];
+  for (final lib in libraryMap.values) {
+    if (lib.isPlaylists) {
+      unplacedPlaylists.add(lib);
+    } else {
+      orderedLibraries.add(lib);
+    }
+  }
+
+  for (final playlists in unplacedPlaylists) {
+    final firstOfServer = orderedLibraries.indexWhere((lib) => lib.serverId == playlists.serverId);
+    if (firstOfServer < 0) {
+      orderedLibraries.add(playlists);
+    } else {
+      orderedLibraries.insert(firstOfServer, playlists);
+    }
+  }
+
+  return orderedLibraries;
 }

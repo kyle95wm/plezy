@@ -9,6 +9,7 @@ import '../media/media_item_merge.dart';
 import '../media/media_item_types.dart';
 import '../media/media_kind.dart';
 import '../media/media_playlist.dart';
+import '../media/playlist_hub_item.dart';
 import '../providers/discover_provider.dart';
 import '../screens/actor_media_screen.dart';
 import '../screens/collection_detail_screen.dart';
@@ -193,6 +194,19 @@ Future<MediaNavigationResult> navigateToMediaItem(
   bool isOffline = false,
   bool playDirectly = false,
 }) async {
+  // An item of the home Playlists row stands for a playlist.
+  if (item is MediaItem) {
+    final playlist = playlistFromHubItem(item);
+    if (playlist != null) {
+      return navigateToMediaItem(
+        context,
+        playlist,
+        onRefresh: onRefresh,
+        isOffline: isOffline,
+        playDirectly: playDirectly,
+      );
+    }
+  }
   if (item is MediaPlaylist) {
     final result = await Navigator.push<bool>(
       context,

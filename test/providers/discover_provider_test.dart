@@ -114,6 +114,7 @@ class _FakeAggregationService extends DataAggregationService {
     bool useGlobalHubs = true,
     bool includePlaybackHubs = true,
     Set<String>? serverIds,
+    String? playlistsTitle,
   }) async {
     hubCalls++;
     lastHubsServerIds = serverIds;

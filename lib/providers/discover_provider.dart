@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../i18n/strings.g.dart';
 import '../media/ids.dart';
 import '../media/media_hub.dart';
 import '../media/library_change_event.dart';
@@ -464,6 +465,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
         hiddenLibraryKeys: _hiddenLibraries.hiddenLibraryKeys,
         useGlobalHubs: useGlobalHubs,
         includePlaybackHubs: false,
+        playlistsTitle: _libraries.includesPlaylistsEntries ? t.playlists.title : null,
       );
 
       // A pass in which zero servers succeeded is never authoritative: it
@@ -653,6 +655,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
               useGlobalHubs: useGlobalHubs,
               includePlaybackHubs: false,
               serverIds: hubIds,
+              playlistsTitle: _libraries.includesPlaylistsEntries ? t.playlists.title : null,
             );
 
       final freshOnDeck = await onDeckFuture;

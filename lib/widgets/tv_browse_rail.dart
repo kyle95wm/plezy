@@ -17,6 +17,7 @@ import '../i18n/strings.g.dart';
 import '../media/ids.dart';
 import '../media/media_hub.dart';
 import '../media/media_item.dart';
+import '../media/playlist_hub_item.dart';
 import '../navigation/main_screen_scope.dart';
 import '../screens/hub_detail_screen.dart';
 import '../services/device_performance.dart';
@@ -1881,7 +1882,7 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
           )
         : MediaCard(
             key: _cardKeyFor(hub, itemIndex),
-            item: item,
+            item: hubCardSubject(item),
             width: metrics.cardWidth,
             height: metrics.posterHeight,
             // Forwarded so a memoized card always reaches the current widget's

@@ -7,6 +7,7 @@ import '../media/media_item_merge.dart';
 import '../media/media_kind.dart';
 import '../media/media_library.dart';
 import '../media/media_person.dart';
+import '../media/playlist_hub_item.dart';
 import '../media/media_server_client.dart';
 import '../media/search_hit.dart';
 import '../media/title_copies.dart';
@@ -253,7 +254,15 @@ class DataAggregationService {
   /// never retried. Servers whose fetch was aborted client-side land in
   /// `cancelledServerIds` — a disrupted pass, unlike a settled failure, must
   /// never be committed as authoritative.
-  Future<LibraryAggregationResult> getMediaLibrariesFromAllServers({Set<String>? serverIds}) async {
+  ///
+  /// With [playlistsTitle], each server that answered also gets the app-made
+  /// Playlists entry ([MediaLibrary.playlists]) at the top of its libraries,
+  /// titled [playlistsTitle]. Only the library list the user browses asks for
+  /// it; internal callers leave it out and see the server's own sections.
+  Future<LibraryAggregationResult> getMediaLibrariesFromAllServers({
+    Set<String>? serverIds,
+    String? playlistsTitle,
+  }) async {
     final clients = _clientsFor(serverIds);
     if (clients.isEmpty) {
       appLogger.w('No online servers available for fetching libraries (neutral)');
@@ -270,7 +279,19 @@ class DataAggregationService {
       fetch: (serverId, client) => _withinServerDeadline(
         MediaServerTimeouts.libraryListServerDeadline,
         operation: 'Library fetch on $serverId',
-        run: (_) => client.fetchLibraries(),
+        run: (_) async {
+          final libraries = await client.fetchLibraries();
+          if (playlistsTitle == null) return libraries;
+          return [
+            MediaLibrary.playlists(
+              backend: client.backend,
+              title: playlistsTitle,
+              serverId: client.serverId.value,
+              serverName: client.serverName,
+            ),
+            ...libraries,
+          ];
+        },
       ),
     );
     return (
@@ -582,6 +603,7 @@ class DataAggregationService {
     bool useGlobalHubs = true,
     bool includePlaybackHubs = true,
     Set<String>? serverIds,
+    String? playlistsTitle,
   }) async {
     final clients = _clientsFor(serverIds);
     if (clients.isEmpty) {
@@ -616,6 +638,10 @@ class DataAggregationService {
         final shouldUseGlobalHubs = useGlobalHubs && client.capabilities.richHubs;
         final prefetchDegraded = legFailedServerIds.contains(serverId) || legCancelledServerIds.contains(serverId);
         final hubItemLimit = limit ?? defaultHubPreviewLimit;
+        // Started first so it runs alongside the server's own hubs.
+        final playlistsHubFuture = playlistsTitle == null
+            ? null
+            : _fetchPlaylistsHub(client, title: playlistsTitle, hiddenLibraryKeys: hiddenLibraryKeys);
         List<MediaHub> hubs;
         if (shouldUseGlobalHubs) {
           // Both legs are independent, so start them before awaiting either.
@@ -694,7 +720,9 @@ class DataAggregationService {
           for (final hub in processed)
             for (final item in hub.items) (item: item, clientScope: scope),
         ]);
-        return processed;
+        // Playlist cards carry no watch state, so they are not observed rows.
+        final playlistsHub = await playlistsHubFuture;
+        return [...processed, ?playlistsHub];
       },
     );
 
@@ -789,6 +817,34 @@ class DataAggregationService {
     await Future.wait([for (var i = 0; i < concurrency && i < visible.length; i++) worker()]);
 
     return (hubs: [for (final list in results) ...list], succeeded: succeeded, failed: failed, cancelled: cancelled);
+  }
+
+  /// Most playlists the home Playlists row shows. The row has no View All
+  /// page; the server's Playlists entry in the sidebar lists the rest.
+  static const playlistsHubLimit = 50;
+
+  /// The home row of [client]'s playlists, or null when its Playlists entry
+  /// is hidden, the server has none, or the fetch fails. Best effort: a
+  /// failure here must never cost the server its other home rows.
+  Future<MediaHub?> _fetchPlaylistsHub(
+    MediaServerClient client, {
+    required String title,
+    Set<String>? hiddenLibraryKeys,
+  }) async {
+    final serverId = client.serverId.value;
+    final libraryKey = buildGlobalKey(client.serverId, MediaLibrary.playlistsId);
+    if (hiddenLibraryKeys != null && hiddenLibraryKeys.contains(libraryKey)) return null;
+    try {
+      final page = await client.fetchPlaylistsPage(playlistType: '', start: 0, size: playlistsHubLimit);
+      return playlistsHub(page.items, title: title, serverId: serverId, serverName: client.serverName);
+    } catch (e, st) {
+      if (_isCancellation(e)) {
+        appLogger.d('Cancelled playlists row fetch for $serverId');
+      } else {
+        appLogger.w('Failed to fetch playlists row for $serverId', error: e, stackTrace: st);
+      }
+      return null;
+    }
   }
 
   /// Filter hidden-library items and drop empty hubs.

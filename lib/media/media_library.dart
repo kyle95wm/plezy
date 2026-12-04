@@ -52,4 +52,28 @@ class MediaLibrary {
   });
 
   String get globalKey => serverId != null ? buildGlobalKey(ServerId(serverId!), id) : id;
+
+  /// Reserved [id] of the app-made Playlists entry that sits beside each
+  /// server's real libraries (see [MediaLibrary.playlists]). No Plex section
+  /// id or Jellyfin view id can take this shape.
+  static const playlistsId = '__plezy_playlists__';
+
+  /// The app-made "Playlists" entry for one server. It lists the server's
+  /// playlists without opening a real library first, and is shown, hidden
+  /// and reordered like a library. It is not a server section: nothing that
+  /// talks to the server about a library (scan, refresh, hubs, shuffle,
+  /// filters) applies to it — check [isPlaylists].
+  const MediaLibrary.playlists({required this.backend, required this.title, required this.serverId, this.serverName})
+    : id = playlistsId,
+      kind = MediaKind.playlist,
+      defaultBrowseKinds = const [],
+      language = null,
+      updatedAt = null,
+      createdAt = null,
+      hidden = false,
+      isShared = false;
+
+  /// Whether this is the app-made Playlists entry rather than a server
+  /// library.
+  bool get isPlaylists => id == playlistsId;
 }

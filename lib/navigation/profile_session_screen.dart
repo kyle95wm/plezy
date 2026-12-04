@@ -261,6 +261,7 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                     storageService: context.read<StorageService>(),
                     multiServer: context.read<MultiServerProvider>(),
                     isProfileBinding: () => activeProfile.isBinding,
+                    includesPlaylistsEntries: true,
                   );
                 },
               ),

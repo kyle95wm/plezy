@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../media/media_hub.dart';
+import '../media/playlist_hub_item.dart';
 
 /// Leading icon for a hub row, shared by every surface that renders hubs from
 /// the same backend rows (Discover and a library's Recommended tab).
@@ -14,6 +15,8 @@ import '../media/media_hub.dart';
 IconData hubIconFor(MediaHub hub) {
   final title = hub.title.toLowerCase();
 
+  // The app's own Playlists row has a translated title; match it by key.
+  if (hub.identifier == playlistsHubIdentifier) return Symbols.playlist_play_rounded;
   if (hub.isContinueWatchingHub || title.contains('continue watching') || title.contains('on deck')) {
     return Symbols.play_circle_rounded;
   }
