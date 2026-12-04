@@ -54,7 +54,11 @@ class TrackerLibraryFilterScreen extends StatelessWidget {
 
         return Consumer<LibrariesProvider>(
           builder: (context, provider, _) {
-            final libraries = provider.libraries;
+            // Scrobbles name the item's real library, never Playlists.
+            final libraries = [
+              for (final library in provider.libraries)
+                if (!library.isPlaylists) library,
+            ];
             final grouped = _groupByServer(libraries);
             final showServerHeaders = grouped.length > 1;
 

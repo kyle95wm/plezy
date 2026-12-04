@@ -18,6 +18,7 @@ import '../theme/mono_tokens.dart';
 import '../focus/locked_hub_controller.dart';
 import '../media/media_hub.dart';
 import '../media/media_item.dart';
+import '../media/playlist_hub_item.dart';
 import '../mixins/mounted_set_state_mixin.dart';
 import '../screens/hub_detail_screen.dart';
 import '../utils/media_navigation_helper.dart';
@@ -768,7 +769,7 @@ class HubSectionState extends State<HubSection> with MountedSetStateMixin, Skele
                                   delegateFocusBorder: true,
                                   child: MediaCard(
                                     key: _getMediaCardKey(index),
-                                    item: item,
+                                    item: hubCardSubject(item),
                                     width: cardWidth,
                                     height: posterHeight,
                                     onRefresh: widget.onRefresh,

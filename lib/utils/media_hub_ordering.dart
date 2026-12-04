@@ -10,6 +10,9 @@ bool sortMediaHubsByLibraryOrder(List<MediaHub> hubs, List<MediaLibrary> library
 
   final orderByGlobalKey = <String, int>{};
   for (var i = 0; i < libraryOrder.length; i++) {
+    // A server's Playlists entry sits at the top of the sidebar, but its home
+    // row stays below the rows of the server's libraries.
+    if (libraryOrder[i].isPlaylists) continue;
     orderByGlobalKey.putIfAbsent(libraryOrder[i].globalKey, () => i);
   }
 

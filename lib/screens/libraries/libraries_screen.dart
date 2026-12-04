@@ -43,6 +43,8 @@ import 'tabs/base_library_tab.dart';
 enum LibraryTabType { recommended, browse, collections, playlists, genres }
 
 List<LibraryTabType> visibleLibraryTabs(MediaLibrary library) {
+  // A server's Playlists entry is only its playlists.
+  if (library.isPlaylists) return [LibraryTabType.playlists];
   if (library.isShared) return [LibraryTabType.browse, LibraryTabType.playlists];
   // Genres filter the library's own type; only movie and show libraries
   // browse a type both backends tag with genres.
@@ -52,6 +54,13 @@ List<LibraryTabType> visibleLibraryTabs(MediaLibrary library) {
       if (tab != LibraryTabType.genres || hasGenres) tab,
   ];
 }
+
+/// The library the screen opens when none is chosen: the first of the
+/// non-empty [visibleLibraries] that is a real library, so the Playlists entry
+/// that tops each server isn't the default. Playlists entries only when
+/// nothing else is visible.
+MediaLibrary defaultLibraryOf(List<MediaLibrary> visibleLibraries) =>
+    visibleLibraries.where((library) => !library.isPlaylists).firstOrNull ?? visibleLibraries.first;
 
 /// Entries of the narrow-phone toolbar's ⋮ menu.
 enum _LibrariesToolbarAction { manageLibraries, refresh }
@@ -205,7 +214,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     }
 
     if (libraryGlobalKeyToLoad == null && visibleLibraries.isNotEmpty) {
-      libraryGlobalKeyToLoad = visibleLibraries.first.globalKey;
+      libraryGlobalKeyToLoad = defaultLibraryOf(visibleLibraries).globalKey;
     }
 
     if (libraryGlobalKeyToLoad != null) {
@@ -654,7 +663,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
             .toList();
 
         if (visibleLibraries.isNotEmpty) {
-          unawaited(_loadLibraryContent(visibleLibraries.first.globalKey));
+          unawaited(_loadLibraryContent(defaultLibraryOf(visibleLibraries).globalKey));
         }
       }
     }

@@ -103,7 +103,9 @@ Future<void> showLibraryManagementSheet(
       onOrderChanged?.call();
     },
     onToggleVisibility: onToggleVisibility ?? defaultToggleVisibility,
-    getLibraryMenuItems: (library) => canAdminister(library) ? _getLibraryMenuItems(library) : const [],
+    // Scan and refresh act on a server section; a Playlists entry is not one.
+    getLibraryMenuItems: (library) =>
+        !library.isPlaylists && canAdminister(library) ? _getLibraryMenuItems(library) : const [],
     onLibraryMenuAction: (action, library) => _handleLibraryMenuAction(context, action, library),
   );
 

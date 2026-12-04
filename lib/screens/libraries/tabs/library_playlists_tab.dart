@@ -2,12 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import '../../../media/library_query.dart';
 import '../../../media/media_kind.dart';
+import '../../../media/media_library.dart';
 import '../../../media/media_playlist.dart';
 import '../../../utils/library_refresh_notifier.dart';
 import '../../../utils/media_server_http_client.dart';
 import '../../../i18n/strings.g.dart';
 import 'base_library_tab.dart';
 import 'paginated_card_grid_tab.dart';
+
+/// The `playlistType` the Playlists tab of [library] asks its server for.
+String playlistTypeForLibrary(MediaLibrary library) {
+  if (library.isPlaylists) return '';
+  return library.kind == MediaKind.artist ? 'audio' : 'video';
+}
 
 /// Playlists tab for library screen
 /// Shows playlists that contain items from the current library
@@ -53,9 +60,10 @@ class _LibraryPlaylistsTabState extends PaginatedCardGridTabState<MediaPlaylist,
   Future<LibraryPage<MediaPlaylist>> fetchPage(int start, int size, AbortController? abort) {
     // Both backends return playlists scoped to the server (not the library) —
     // neither Plex nor Jellyfin's API filters playlists by section. Music
-    // libraries surface audio playlists; everything else keeps video.
+    // libraries surface audio playlists; everything else keeps video. A
+    // server's Playlists entry lists every type ('' asks for all of them).
     final client = getMediaClientForLibrary();
-    final playlistType = widget.library.kind == MediaKind.artist ? 'audio' : 'video';
+    final playlistType = playlistTypeForLibrary(widget.library);
     return client.fetchPlaylistsPage(playlistType: playlistType, start: start, size: size, abort: abort);
   }
 

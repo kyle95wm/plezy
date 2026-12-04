@@ -105,5 +105,21 @@ void main() {
       expect(changed, isFalse);
       expect(hubs.map((hub) => hub.id), ['first', 'second']);
     });
+
+    test('keeps the Playlists row below library rows though its entry tops the sidebar', () {
+      final hubs = [
+        _hub('playlists', libraryId: MediaLibrary.playlistsId),
+        _hub('shows', libraryId: '2'),
+        _hub('movies', libraryId: '1'),
+      ];
+
+      sortMediaHubsByLibraryOrder(hubs, [
+        const MediaLibrary.playlists(backend: MediaBackend.plex, title: 'Playlists', serverId: 'server'),
+        _library('1'),
+        _library('2'),
+      ]);
+
+      expect(hubs.map((hub) => hub.id), ['movies', 'shows', 'playlists']);
+    });
   });
 }
